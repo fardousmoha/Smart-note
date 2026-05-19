@@ -1,0 +1,1668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+
+<title>Smart Notes App</title>
+
+<style>
+:root{
+  --bg:#0a0a0f;
+  --surface:#131320;
+  --surface2:#1b1b2d;
+  --text:#e4e4f0;
+  --muted:#9aa0b4;
+  --accent:#a78bfa;
+  --border:rgba(255,255,255,0.08);
+}
+
+.light-mode{
+  --bg:#f5f5f7;
+  --surface:#ffffff;
+  --surface2:#f0f0f5;
+  --text:#111827;
+  --muted:#6b7280;
+  --accent:#7c3aed;
+  --border:rgba(0,0,0,0.08);
+}
+
+*{
+  box-sizing:border-box;
+}
+
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  height:100vh;
+  overflow:hidden;
+}
+
+button,
+input,
+textarea,
+select{
+  font:inherit;
+}
+
+.app{
+  display:grid;
+  grid-template-columns:320px 1fr;
+  height:100vh;
+}
+
+/* =========================
+   SIDEBAR
+========================= */
+
+.sidebar{
+  background:var(--surface);
+  border-right:1px solid var(--border);
+  display:flex;
+  flex-direction:column;
+}
+
+.sidebar-header{
+  padding:16px;
+  border-bottom:1px solid var(--border);
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+
+.sidebar-actions{
+  display:flex;
+  gap:8px;
+}
+
+.sidebar-actions button{
+  flex:1;
+}
+
+.search-input{
+  width:100%;
+  padding:10px;
+  border-radius:8px;
+  border:1px solid var(--border);
+  background:var(--surface2);
+  color:var(--text);
+  outline:none;
+}
+
+.sort-select{
+  width:100%;
+  padding:10px;
+  border-radius:8px;
+  border:1px solid var(--border);
+  background:var(--surface2);
+  color:var(--text);
+  outline:none;
+}
+
+.tags{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+}
+
+.tag-btn{
+  border:none;
+  background:rgba(167,139,250,0.14);
+  color:var(--accent);
+  padding:5px 10px;
+  border-radius:999px;
+  cursor:pointer;
+  transition:150ms;
+  font-size:12px;
+}
+
+.tag-btn:hover{
+  background:rgba(167,139,250,0.24);
+}
+
+.notes-list{
+  flex:1;
+  overflow:auto;
+}
+
+.section-title{
+  padding:12px 16px 4px;
+  color:var(--muted);
+  font-size:12px;
+  text-transform:uppercase;
+  letter-spacing:1px;
+}
+
+.note-item{
+  position:relative;
+  padding:14px 16px;
+  border-bottom:1px solid var(--border);
+  cursor:pointer;
+  transition:150ms;
+}
+
+.note-item:hover{
+  background:var(--surface2);
+}
+
+.note-item.active{
+  border-left:3px solid var(--accent);
+}
+
+.note-title{
+  font-weight:600;
+  margin-bottom:4px;
+}
+
+.note-preview{
+  font-size:13px;
+  color:var(--muted);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+
+.pin-btn{
+  position:absolute;
+  top:10px;
+  right:10px;
+  opacity:0;
+  border:none;
+  background:none;
+  cursor:pointer;
+  transition:150ms;
+}
+
+.note-item:hover .pin-btn{
+  opacity:1;
+}
+
+/* =========================
+   MAIN
+========================= */
+
+.main{
+  display:grid;
+  grid-template-rows:auto 1fr auto;
+  height:100vh;
+}
+
+.main-header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:12px 16px;
+  border-bottom:1px solid var(--border);
+  background:var(--surface);
+}
+
+.header-actions{
+  display:flex;
+  gap:8px;
+}
+
+button{
+  border:1px solid var(--border);
+  background:var(--surface2);
+  color:var(--text);
+  padding:8px 12px;
+  border-radius:8px;
+  cursor:pointer;
+  transition:150ms;
+}
+
+button:hover{
+  border-color:var(--accent);
+}
+
+.editor-layout{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  overflow:hidden;
+}
+
+.editor-pane{
+  border-right:1px solid var(--border);
+  display:flex;
+  flex-direction:column;
+}
+
+.title-input{
+  border:none;
+  outline:none;
+  background:transparent;
+  color:var(--text);
+  font-size:24px;
+  font-weight:700;
+  padding:16px;
+}
+
+.body-input{
+  flex:1;
+  border:none;
+  outline:none;
+  resize:none;
+  background:transparent;
+  color:var(--text);
+  padding:16px;
+  line-height:1.6;
+}
+
+.preview-pane{
+  padding:16px;
+  overflow:auto;
+  line-height:1.7;
+}
+
+.preview-pane h1,
+.preview-pane h2{
+  margin-top:16px;
+}
+
+.preview-pane pre{
+  background:#181827;
+  padding:12px;
+  border-radius:8px;
+  overflow:auto;
+}
+
+.preview-pane code{
+  background:#242438;
+  padding:2px 6px;
+  border-radius:4px;
+}
+
+.preview-pane a{
+  color:var(--accent);
+}
+
+.status-bar{
+  padding:8px 16px;
+  font-size:11px;
+  color:var(--muted);
+  background:var(--surface);
+  letter-spacing:0.5px;
+}
+
+.empty{
+  padding:24px;
+  text-align:center;
+  color:var(--muted);
+}
+
+/* =========================
+   TOAST
+========================= */
+
+.toast{
+  position:fixed;
+  bottom:20px;
+  right:20px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  padding:12px 16px;
+  border-radius:10px;
+  display:none;
+}
+
+.toast.show{
+  display:block;
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+
+    <div class="sidebar-header">
+
+      <div class="sidebar-actions">
+        <button id="newBtn">+ New</button>
+        <button id="exportBtn">⬇ Export</button>
+        <button id="importBtn">⬆ Import</button>
+      </div>
+
+      <input
+        id="searchInput"
+        class="search-input"
+        placeholder="Search notes..."
+      />
+
+      <select
+        id="sortSelect"
+        class="sort-select"
+      >
+        <option value="updated">Recently updated</option>
+        <option value="created">Recently created</option>
+        <option value="title">Title A-Z</option>
+        <option value="tags">Most tags</option>
+      </select>
+
+      <div class="tags">
+        <button
+          class="tag-btn"
+          id="allNotesBtn"
+        >
+          All notes
+        </button>
+
+        <div id="tagsContainer"></div>
+      </div>
+
+    </div>
+
+    <div class="notes-list">
+
+      <div id="pinnedContainer"></div>
+
+      <div id="notesContainer"></div>
+
+    </div>
+
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <div class="main-header">
+
+      <strong>Smart Notes</strong>
+
+      <div class="header-actions">
+
+        <button id="themeBtn">
+          🌙 Dark Mode
+        </button>
+
+        <button id="deleteBtn">
+          Delete
+        </button>
+
+      </div>
+
+    </div>
+
+    <div class="editor-layout">
+
+      <!-- EDITOR -->
+      <section class="editor-pane">
+
+        <input
+          id="titleInput"
+          class="title-input"
+          placeholder="Untitled note"
+        />
+
+        <textarea
+          id="bodyInput"
+          class="body-input"
+          placeholder="Write markdown..."
+        ></textarea>
+
+      </section>
+
+      <!-- PREVIEW -->
+      <section
+        id="previewPane"
+        class="preview-pane"
+      ></section>
+
+    </div>
+
+    <!-- STATUS BAR -->
+    <div
+      id="statusBar"
+      class="status-bar"
+    >
+      — · — · — · —
+    </div>
+
+  </main>
+
+</div>
+
+<!-- TOAST -->
+<div
+  id="toast"
+  class="toast"
+></div>
+
+<!-- IMPORT FILE -->
+<input
+  type="file"
+  id="importFile"
+  accept=".json"
+  hidden
+/>
+
+<script>
+/* =========================
+   STORAGE KEYS
+========================= */
+
+const STORAGE_KEYS = {
+  notes: "notes:v1",
+  prefs: "prefs:v1"
+};
+
+/* =========================
+   STATE
+========================= */
+
+const state = {
+  notes: new Map(),
+  selectedId: null,
+  searchQuery: "",
+  activeTag: null,
+  undoStack: [],
+  darkMode: true,
+  sortBy: "updated"
+};
+
+/* =========================
+   HELPERS
+========================= */
+
+/**
+ * Generate note ID
+ */
+function generateId() {
+  return "note_" + crypto.randomUUID();
+}
+
+/**
+ * Debounce helper
+ */
+function debounce(fn, delay = 150) {
+  let timer;
+
+  return (...args) => {
+    clearTimeout(timer);
+
+    timer = setTimeout(() => {
+      fn(...args);
+    }, delay);
+  };
+}
+
+/**
+ * Extract hashtags
+ */
+function extractTags(text) {
+  const matches =
+    text.match(/#([a-zA-Z0-9_-]+)/g) || [];
+
+  return [
+    ...new Set(
+      matches.map(tag =>
+        tag.slice(1).toLowerCase()
+      )
+    )
+  ];
+}
+
+/**
+ * Build search index
+ */
+function buildSearchIndex(note) {
+  return (
+    note.title + " " + note.body
+  ).toLowerCase();
+}
+
+/**
+ * Show toast
+ */
+function showToast(message) {
+  const toast =
+    document.getElementById("toast");
+
+  toast.textContent = message;
+
+  toast.classList.add("show");
+
+  clearTimeout(showToast.timer);
+
+  showToast.timer =
+    setTimeout(() => {
+      toast.classList.remove("show");
+    }, 4000);
+}
+
+/* =========================
+   STORAGE
+========================= */
+
+/**
+ * Save notes
+ */
+function saveState() {
+
+  const notes =
+    Array.from(state.notes.values());
+
+  localStorage.setItem(
+    STORAGE_KEYS.notes,
+    JSON.stringify(notes)
+  );
+
+  localStorage.setItem(
+    STORAGE_KEYS.prefs,
+    JSON.stringify({
+      darkMode: state.darkMode,
+      sortBy: state.sortBy
+    })
+  );
+}
+
+const debouncedSave =
+  debounce(saveState, 500);
+
+/**
+ * Load notes
+ */
+function loadState() {
+
+  const notes =
+    JSON.parse(
+      localStorage.getItem(
+        STORAGE_KEYS.notes
+      ) || "[]"
+    );
+
+  notes.forEach(note => {
+    note.isPinned ??= false;
+
+    state.notes.set(note.id, note);
+  });
+
+  const prefs =
+    JSON.parse(
+      localStorage.getItem(
+        STORAGE_KEYS.prefs
+      ) || "{}"
+    );
+
+  state.darkMode =
+    prefs.darkMode ?? true;
+
+  state.sortBy =
+    prefs.sortBy || "updated";
+}
+
+/* =========================
+   NOTES
+========================= */
+
+/**
+ * Create note
+ */
+function createNote() {
+
+  const id = generateId();
+
+  const note = {
+    id,
+    title: "Untitled",
+    body: "",
+    tags: [],
+    searchIndex: "",
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+    isPinned: false
+  };
+
+  state.notes.set(id, note);
+
+  state.selectedId = id;
+
+  renderSidebar();
+
+  openNote(id);
+
+  saveState();
+}
+
+/**
+ * Open note
+ */
+function openNote(id) {
+
+  const note =
+    state.notes.get(id);
+
+  if (!note) return;
+
+  state.selectedId = id;
+
+  document.getElementById(
+    "titleInput"
+  ).value = note.title;
+
+  document.getElementById(
+    "bodyInput"
+  ).value = note.body;
+
+  renderPreview(note.body);
+
+  updateStatusBar(note.body);
+
+  renderSidebar();
+}
+
+/**
+ * Update current note
+ */
+function updateCurrentNote() {
+
+  const note =
+    state.notes.get(state.selectedId);
+
+  if (!note) return;
+
+  note.title =
+    document.getElementById(
+      "titleInput"
+    ).value;
+
+  note.body =
+    document.getElementById(
+      "bodyInput"
+    ).value;
+
+  note.tags =
+    extractTags(note.body);
+
+  note.searchIndex =
+    buildSearchIndex(note);
+
+  note.updatedAt =
+    Date.now();
+
+  renderPreview(note.body);
+
+  updateStatusBar(note.body);
+
+  renderSidebar();
+
+  debouncedSave();
+}
+
+/**
+ * Delete note
+ */
+function deleteNote() {
+
+  const id = state.selectedId;
+
+  if (!id) return;
+
+  const note =
+    state.notes.get(id);
+
+  state.undoStack.push(note);
+
+  if (state.undoStack.length > 20) {
+    state.undoStack.shift();
+  }
+
+  state.notes.delete(id);
+
+  const next =
+    Array.from(
+      state.notes.keys()
+    )[0];
+
+  state.selectedId =
+    next || null;
+
+  if (next) {
+    openNote(next);
+  } else {
+    clearEditor();
+  }
+
+  renderSidebar();
+
+  saveState();
+
+  showToast(
+    "Note deleted · Ctrl+Z to undo"
+  );
+}
+
+/**
+ * Undo delete
+ */
+function undoDelete() {
+
+  const note =
+    state.undoStack.pop();
+
+  if (!note) return;
+
+  state.notes.set(note.id, note);
+
+  state.selectedId = note.id;
+
+  renderSidebar();
+
+  openNote(note.id);
+
+  saveState();
+
+  showToast("Note restored");
+}
+
+/**
+ * Toggle pin
+ */
+function togglePin(id) {
+
+  const note =
+    state.notes.get(id);
+
+  if (!note) return;
+
+  note.isPinned =
+    !note.isPinned;
+
+  note.updatedAt =
+    Date.now();
+
+  renderSidebar();
+
+  saveState();
+}
+
+/**
+ * Clear editor
+ */
+function clearEditor() {
+
+  document.getElementById(
+    "titleInput"
+  ).value = "";
+
+  document.getElementById(
+    "bodyInput"
+  ).value = "";
+
+  document.getElementById(
+    "previewPane"
+  ).replaceChildren();
+
+  updateStatusBar("");
+}
+
+/* =========================
+   SORTING
+========================= */
+
+/**
+ * Sort notes
+ */
+function sortNotes(notes) {
+
+  const sorted = [...notes];
+
+  switch (state.sortBy) {
+
+    case "created":
+      sorted.sort(
+        (a,b) =>
+          b.createdAt -
+          a.createdAt
+      );
+      break;
+
+    case "title":
+      sorted.sort(
+        (a,b) =>
+          a.title.localeCompare(
+            b.title
+          )
+      );
+      break;
+
+    case "tags":
+      sorted.sort(
+        (a,b) =>
+          b.tags.length -
+          a.tags.length
+      );
+      break;
+
+    default:
+      sorted.sort(
+        (a,b) =>
+          b.updatedAt -
+          a.updatedAt
+      );
+  }
+
+  return sorted;
+}
+
+/* =========================
+   SIDEBAR
+========================= */
+
+/**
+ * Create note item
+ */
+function createNoteElement(note) {
+
+  const item =
+    document.createElement("div");
+
+  item.className =
+    "note-item" +
+    (
+      note.id === state.selectedId
+        ? " active"
+        : ""
+    );
+
+  item.onclick = () => {
+    openNote(note.id);
+  };
+
+  const title =
+    document.createElement("div");
+
+  title.className =
+    "note-title";
+
+  title.textContent =
+    note.title || "Untitled";
+
+  const preview =
+    document.createElement("div");
+
+  preview.className =
+    "note-preview";
+
+  preview.textContent =
+    note.body.slice(0,80);
+
+  const pin =
+    document.createElement("button");
+
+  pin.className =
+    "pin-btn";
+
+  pin.textContent =
+    note.isPinned
+      ? "📌"
+      : "📍";
+
+  pin.onclick = event => {
+    event.stopPropagation();
+
+    togglePin(note.id);
+  };
+
+  item.appendChild(title);
+  item.appendChild(preview);
+  item.appendChild(pin);
+
+  return item;
+}
+
+/**
+ * Render tags
+ */
+function renderTags() {
+
+  const container =
+    document.getElementById(
+      "tagsContainer"
+    );
+
+  container.replaceChildren();
+
+  const tagCounts = {};
+
+  state.notes.forEach(note => {
+
+    note.tags.forEach(tag => {
+
+      tagCounts[tag] =
+        (tagCounts[tag] || 0) + 1;
+
+    });
+
+  });
+
+  Object.entries(tagCounts)
+    .forEach(([tag,count]) => {
+
+      const btn =
+        document.createElement("button");
+
+      btn.className =
+        "tag-btn";
+
+      btn.textContent =
+        `#${tag} (${count})`;
+
+      btn.onclick = () => {
+
+        state.activeTag = tag;
+
+        renderSidebar();
+      };
+
+      container.appendChild(btn);
+
+    });
+}
+
+/**
+ * Render sidebar
+ */
+function renderSidebar() {
+
+  const pinnedContainer =
+    document.getElementById(
+      "pinnedContainer"
+    );
+
+  const notesContainer =
+    document.getElementById(
+      "notesContainer"
+    );
+
+  pinnedContainer.replaceChildren();
+  notesContainer.replaceChildren();
+
+  let notes =
+    Array.from(
+      state.notes.values()
+    );
+
+  if (state.searchQuery) {
+    notes = notes.filter(note =>
+      note.searchIndex.includes(
+        state.searchQuery
+      )
+    );
+  }
+
+  if (state.activeTag) {
+    notes = notes.filter(note =>
+      note.tags.includes(
+        state.activeTag
+      )
+    );
+  }
+
+  if (
+    notes.length === 0 &&
+    state.notes.size === 0
+  ) {
+
+    const empty =
+      document.createElement("div");
+
+    empty.className = "empty";
+
+    empty.textContent =
+      "No notes yet";
+
+    notesContainer.appendChild(empty);
+
+    renderTags();
+
+    return;
+  }
+
+  if (notes.length === 0) {
+
+    const empty =
+      document.createElement("div");
+
+    empty.className = "empty";
+
+    empty.textContent =
+      "No matches";
+
+    notesContainer.appendChild(empty);
+
+    renderTags();
+
+    return;
+  }
+
+  const pinned =
+    sortNotes(
+      notes.filter(
+        note => note.isPinned
+      )
+    );
+
+  const normal =
+    sortNotes(
+      notes.filter(
+        note => !note.isPinned
+      )
+    );
+
+  if (pinned.length) {
+
+    const title =
+      document.createElement("div");
+
+    title.className =
+      "section-title";
+
+    title.textContent =
+      "Pinned";
+
+    pinnedContainer.appendChild(title);
+
+    pinned.forEach(note => {
+      pinnedContainer.appendChild(
+        createNoteElement(note)
+      );
+    });
+  }
+
+  if (normal.length) {
+
+    const title =
+      document.createElement("div");
+
+    title.className =
+      "section-title";
+
+    title.textContent =
+      "Notes";
+
+    notesContainer.appendChild(title);
+
+    normal.forEach(note => {
+      notesContainer.appendChild(
+        createNoteElement(note)
+      );
+    });
+  }
+
+  renderTags();
+}
+
+/* =========================
+   MARKDOWN
+========================= */
+
+/**
+ * Render inline markdown
+ */
+function renderInlineMarkdown(parent,text) {
+
+  const boldRegex =
+    /\*\*(.*?)\*\*/g;
+
+  const italicRegex =
+    /\*(.*?)\*/g;
+
+  const codeRegex =
+    /`(.*?)`/g;
+
+  const linkRegex =
+    /\[(.*?)\]\((.*?)\)/g;
+
+  let html =
+    text
+      .replace(
+        boldRegex,
+        "<strong>$1</strong>"
+      )
+      .replace(
+        italicRegex,
+        "<em>$1</em>"
+      )
+      .replace(
+        codeRegex,
+        "<code>$1</code>"
+      )
+      .replace(
+        linkRegex,
+        '<a href="$2" target="_blank">$1</a>'
+      );
+
+  const wrapper =
+    document.createElement("div");
+
+  wrapper.innerHTML = html;
+
+  parent.appendChild(wrapper);
+}
+
+/**
+ * Render markdown preview
+ */
+function renderPreview(markdown) {
+
+  const preview =
+    document.getElementById(
+      "previewPane"
+    );
+
+  preview.replaceChildren();
+
+  const lines =
+    markdown.split("\n");
+
+  let inCode = false;
+
+  let codeLines = [];
+
+  lines.forEach(line => {
+
+    if (
+      line.startsWith("```")
+    ) {
+
+      if (!inCode) {
+
+        inCode = true;
+
+        codeLines = [];
+
+      } else {
+
+        const pre =
+          document.createElement("pre");
+
+        const code =
+          document.createElement("code");
+
+        code.textContent =
+          codeLines.join("\n");
+
+        pre.appendChild(code);
+
+        preview.appendChild(pre);
+
+        inCode = false;
+      }
+
+      return;
+    }
+
+    if (inCode) {
+      codeLines.push(line);
+      return;
+    }
+
+    if (
+      line.startsWith("# ")
+    ) {
+
+      const h1 =
+        document.createElement("h1");
+
+      h1.textContent =
+        line.slice(2);
+
+      preview.appendChild(h1);
+
+      return;
+    }
+
+    if (
+      line.startsWith("- ")
+    ) {
+
+      const ul =
+        document.createElement("ul");
+
+      const li =
+        document.createElement("li");
+
+      li.textContent =
+        line.slice(2);
+
+      ul.appendChild(li);
+
+      preview.appendChild(ul);
+
+      return;
+    }
+
+    const p =
+      document.createElement("p");
+
+    renderInlineMarkdown(
+      p,
+      line
+    );
+
+    preview.appendChild(p);
+
+  });
+}
+
+/* =========================
+   STATUS BAR
+========================= */
+
+/**
+ * Update status bar
+ */
+function updateStatusBar(text) {
+
+  const status =
+    document.getElementById(
+      "statusBar"
+    );
+
+  if (
+    !state.selectedId ||
+    !text.trim()
+  ) {
+
+    status.textContent =
+      "— · — · — · —";
+
+    return;
+  }
+
+  const words =
+    text.trim()
+      .split(/\s+/).length;
+
+  const chars =
+    text.length;
+
+  const tags =
+    extractTags(text).length;
+
+  const reading =
+    Math.round(words / 200);
+
+  const label =
+    reading < 1
+      ? "< 1 min read"
+      : `${reading} min read`;
+
+  status.textContent =
+    `WORDS: ${words} · CHARACTERS: ${chars} · TAGS: ${tags} · ${label}`;
+}
+
+/* =========================
+   DARK MODE
+========================= */
+
+/**
+ * Toggle dark mode
+ */
+function toggleDarkMode() {
+
+  state.darkMode =
+    !state.darkMode;
+
+  document.body.classList.toggle(
+    "light-mode",
+    !state.darkMode
+  );
+
+  document.getElementById(
+    "themeBtn"
+  ).textContent =
+    state.darkMode
+      ? "🌙 Dark Mode"
+      : "☀️ Light Mode";
+
+  saveState();
+}
+
+/* =========================
+   EXPORT
+========================= */
+
+/**
+ * Export notes
+ */
+function exportNotes() {
+
+  const payload = {
+    version:"1.0",
+    exportedAt:
+      new Date().toISOString(),
+    notes:
+      Array.from(
+        state.notes.values()
+      )
+  };
+
+  const blob =
+    new Blob(
+      [
+        JSON.stringify(
+          payload,
+          null,
+          2
+        )
+      ],
+      {
+        type:"application/json"
+      }
+    );
+
+  const url =
+    URL.createObjectURL(blob);
+
+  const link =
+    document.createElement("a");
+
+  link.href = url;
+
+  link.download =
+    `notes-backup-${
+      new Date()
+        .toISOString()
+        .slice(0,10)
+    }.json`;
+
+  link.click();
+
+  URL.revokeObjectURL(url);
+}
+
+/* =========================
+   IMPORT
+========================= */
+
+/**
+ * Trigger import
+ */
+function triggerImport() {
+  document
+    .getElementById(
+      "importFile"
+    )
+    .click();
+}
+
+/**
+ * Handle import
+ */
+function handleImport(event) {
+
+  const file =
+    event.target.files[0];
+
+  if (!file) return;
+
+  const reader =
+    new FileReader();
+
+  reader.onload = e => {
+
+    try {
+
+      const data =
+        JSON.parse(
+          e.target.result
+        );
+
+      if (
+        !data ||
+        data.version !== "1.0"
+      ) {
+        throw new Error(
+          "Invalid version"
+        );
+      }
+
+      if (
+        !Array.isArray(
+          data.notes
+        )
+      ) {
+        throw new Error(
+          "Missing notes array"
+        );
+      }
+
+      const confirmed =
+        confirm(
+          `Import ${data.notes.length} notes? This will MERGE with existing.`
+        );
+
+      if (!confirmed) return;
+
+      data.notes.forEach(note => {
+
+        const existing =
+          state.notes.get(
+            note.id
+          );
+
+        if (
+          !existing ||
+          note.updatedAt >
+          existing.updatedAt
+        ) {
+
+          note.isPinned ??= false;
+
+          state.notes.set(
+            note.id,
+            note
+          );
+        }
+
+      });
+
+      renderSidebar();
+
+      saveState();
+
+      showToast(
+        "Import completed"
+      );
+
+    } catch(error) {
+
+      showToast(
+        "Import failed: " +
+        error.message
+      );
+
+    }
+
+  };
+
+  reader.readAsText(file);
+}
+
+/* =========================
+   EVENTS
+========================= */
+
+const debouncedSearch =
+  debounce(query => {
+
+    state.searchQuery =
+      query.toLowerCase();
+
+    renderSidebar();
+
+  },150);
+
+document
+  .getElementById("newBtn")
+  .onclick =
+    createNote;
+
+document
+  .getElementById("deleteBtn")
+  .onclick =
+    deleteNote;
+
+document
+  .getElementById("themeBtn")
+  .onclick =
+    toggleDarkMode;
+
+document
+  .getElementById("exportBtn")
+  .onclick =
+    exportNotes;
+
+document
+  .getElementById("importBtn")
+  .onclick =
+    triggerImport;
+
+document
+  .getElementById("importFile")
+  .addEventListener(
+    "change",
+    handleImport
+  );
+
+document
+  .getElementById("searchInput")
+  .addEventListener(
+    "input",
+    event => {
+
+      debouncedSearch(
+        event.target.value
+      );
+
+    }
+  );
+
+document
+  .getElementById("sortSelect")
+  .addEventListener(
+    "change",
+    event => {
+
+      state.sortBy =
+        event.target.value;
+
+      renderSidebar();
+
+      saveState();
+
+    }
+  );
+
+document
+  .getElementById("allNotesBtn")
+  .onclick = () => {
+
+    state.activeTag = null;
+
+    renderSidebar();
+  };
+
+document
+  .getElementById("titleInput")
+  .addEventListener(
+    "input",
+    updateCurrentNote
+  );
+
+document
+  .getElementById("bodyInput")
+  .addEventListener(
+    "input",
+    updateCurrentNote
+  );
+
+document
+  .addEventListener(
+    "keydown",
+    event => {
+
+      // Ctrl + N
+      if (
+        event.ctrlKey &&
+        event.key.toLowerCase()
+          === "n"
+      ) {
+
+        event.preventDefault();
+
+        createNote();
+      }
+
+      // Ctrl + S
+      if (
+        event.ctrlKey &&
+        event.key.toLowerCase()
+          === "s"
+      ) {
+
+        event.preventDefault();
+
+        saveState();
+
+        showToast("Saved");
+      }
+
+      // Ctrl + Z
+      if (
+        event.ctrlKey &&
+        event.key.toLowerCase()
+          === "z"
+      ) {
+
+        undoDelete();
+      }
+
+    }
+  );
+
+/* =========================
+   INIT
+========================= */
+
+loadState();
+
+if (!state.darkMode) {
+  document.body.classList.add(
+    "light-mode"
+  );
+}
+
+document.getElementById(
+  "themeBtn"
+).textContent =
+  state.darkMode
+    ? "🌙 Dark Mode"
+    : "☀️ Light Mode";
+
+document.getElementById(
+  "sortSelect"
+).value =
+  state.sortBy;
+
+renderSidebar();
+
+const first =
+  Array.from(
+    state.notes.keys()
+  )[0];
+
+if (first) {
+  openNote(first);
+}
+</script>
+
+</body>
+</html>
